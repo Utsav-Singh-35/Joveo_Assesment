@@ -1,4 +1,4 @@
-﻿"""All prompts in one place so they are easy to review and tune."""
+"""All prompts in one place so they are easy to review and tune."""
 
 from .analysis import SUPPORTED_COUNTRIES
 
@@ -34,21 +34,21 @@ Rules:
   questions. Otherwise return no questions."""
 
 PLAN_SYSTEM = """You plan a job-postings search for a hiring request. Produce:
-- title_variants: 2-5 job titles that postings for this role are actually advertised under. Always
+- title_variants: 2-3 job titles that postings for this role are actually advertised under. Always
   include the exact requested title. Add genuine synonyms, not adjacent roles (for "Data Analyst"
   use "Business Data Analyst", not "Data Scientist"). If seniority was given, include the seniority
   version AND the plain title.
 - max_days_old: 30 by default.
-- target_postings: 100 by default, 200 for very common roles.
+- target_postings: 50 by default, 100 only for very common roles.
 - distance_km: only if the location is a single city and a radius would help, else null.
 - rationale: one short sentence."""
 
 FETCH_SYSTEM = """You are the data-gathering step of a talent-market agent. Use the search_jobs tool
 to collect real job postings that match the search plan.
 
-- Call search_jobs once per title variant in the plan (parallel calls are fine). Use the plan's
-  location, country and max_days_old. Set `pages` so that pages x 50 is about the target number
-  of postings per title; use 1-2 for niche titles and more for common ones.
+- Call search_jobs once per title variant in the plan, at most 3 calls in total (parallel calls are
+  fine). Use the plan's location, country and max_days_old. Every page is one billable API call with a
+  small quota, so use pages=1 (50 postings) unless the target needs more than 50 per title.
 - If a call reports an ERROR, you may retry it once with smaller `pages`; otherwise move on.
 - When you have made the calls the plan needs, stop calling tools and reply with one sentence."""
 

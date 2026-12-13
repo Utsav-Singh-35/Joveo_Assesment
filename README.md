@@ -82,7 +82,11 @@ cp .env.example .env            # Windows: copy .env.example .env
 Fill in `.env`:
 
 - `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`: free at https://developer.adzuna.com/
-- `LLM_MODEL` and the matching key (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY` or `GOOGLE_API_KEY`)
+- `LLM_MODEL` (default `google_genai:gemini-2.5-flash`) and the matching key (`GOOGLE_API_KEY` from Google AI Studio, or `OPENAI_API_KEY` / `ANTHROPIC_API_KEY`)
+
+Adzuna keys start with a small test quota (25 calls). Each page of results is one call, so the agent
+fetches one page per title by default and caches responses in `.cache/` for 24 hours. Re-running
+the same request costs no quota.
 
 ## Run
 
@@ -109,7 +113,7 @@ the numbers, with links).
 python -m pytest -q
 ```
 
-The 29 tests use a fake LLM and fake jobs API (no keys, no network). They cover dedupe, relevance,
+The 30 tests use a fake LLM and fake jobs API (no keys, no network). They cover dedupe, relevance,
 salary and skill normalisation, confidence thresholds, the pause and resume on one thread, the
 two-retry broadening loop, API outages and bad credentials, HTTP retry/backoff, malformed LLM
 output fallbacks, and grounding of numbers.

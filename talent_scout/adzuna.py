@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 import time
 from datetime import datetime
+from pathlib import Path
 
 import httpx
 
@@ -59,6 +62,32 @@ def _get(url: str, params: dict) -> dict:
             log.warning("Adzuna call failed (%s); retrying in %.1fs", last, wait)
             _sleep(wait)
     raise JobsAPIError(f"gave up after {config.HTTP_RETRIES + 1} attempts: {last}")
+
+
+def _cache_path(url: str, params: dict) -> Path:
+    """Cache key ignores credentials, so keys never end up on disk or in file names."""
+    safe = {k: v for k, v in sorted(params.items()) if k not in ("app_id", "app_key")}
+    digest = hashlib.sha256(json.dumps([url, safe]).encode()).hexdigest()[:24]
+    return Path(config.CACHE_DIR) / f"{digest}.json"
+
+
+def _cached_get(url: str, params: dict) -> dict:
+    """_get with an on-disk cache. Saves API quota on repeated runs (24h by default)."""
+    if not config.ADZUNA_CACHE:
+        return _get(url, params)
+    path = _cache_path(url, params)
+    try:
+        if path.exists() and time.time() - path.stat().st_mtime < config.CACHE_TTL_HOURS * 3600:
+            return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        pass  # unreadable cache entry: just refetch
+    data = _get(url, params)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data), encoding="utf-8")
+    except OSError:
+        pass  # cache is best-effort
+    return data
 
 
 def _parse_posting(raw: dict, currency: str) -> Posting | None:
@@ -143,7 +172,7 @@ def search_postings(
         if distance_km:
             params["distance"] = distance_km
         try:
-            data = _get(f"{BASE_URL}/{country}/search/{page}", params)
+            data = _cached_get(f"{BASE_URL}/{country}/search/{page}", params)
         except JobsAPIError as e:
             error, fatal = str(e), e.fatal
             break

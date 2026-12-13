@@ -55,7 +55,7 @@ def structured(schema: type[BaseModel], system: str, user: str) -> BaseModel:
                 )
             except Exception as e:  # rate limits, timeouts, provider errors
                 last_error = f"{type(e).__name__}: {str(e)[:300]}"
-                time.sleep(min(2**attempt, 8))
+                time.sleep(min(5 * 2**attempt, 40))  # rate limits need real waits
             log.warning("LLM %s attempt %d failed: %s", name, attempt + 1, last_error)
     raise LLMError(last_error or "LLM call failed")
 
@@ -70,5 +70,5 @@ def chat_with_tools(messages: list[BaseMessage], tools: list) -> AIMessage:
             except Exception as e:
                 last_error = f"{type(e).__name__}: {str(e)[:300]}"
                 log.warning("LLM %s tool call attempt %d failed: %s", name, attempt + 1, last_error)
-                time.sleep(min(2**attempt, 8))
+                time.sleep(min(5 * 2**attempt, 40))  # rate limits need real waits
     raise LLMError(last_error or "LLM tool call failed")

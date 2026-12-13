@@ -1,4 +1,4 @@
-﻿"""LangChain tools bound to the model in the fetch step."""
+"""LangChain tools bound to the model in the fetch step."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ def search_jobs(
     location: str,
     country: str,
     max_days_old: int = 30,
-    pages: int = 2,
+    pages: int = 1,
     distance_km: int | None = None,
 ) -> tuple[str, dict]:
     """Search real job postings on the Adzuna jobs API, newest first.
@@ -23,7 +23,7 @@ def search_jobs(
         location: City, state or region, e.g. "Bangalore" or "Texas".
         country: Two-letter lowercase country code of the location, e.g. "in", "us", "gb".
         max_days_old: Only postings published within this many days.
-        pages: Pages of up to 50 postings to fetch (1-8). Use more for common roles.
+        pages: Pages of up to 50 postings to fetch (1-8). Each page is one billable API call, so use 1 unless the plan needs more than 50 postings per title.
         distance_km: Optional search radius around the location.
 
     Returns:

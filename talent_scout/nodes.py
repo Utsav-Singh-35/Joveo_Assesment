@@ -1,4 +1,4 @@
-﻿"""Graph nodes and routing functions.
+"""Graph nodes and routing functions.
 
 Nodes take the state and return a partial update. Routing functions (route_*, enough_postings,
 fan_out) decide the next step and are used as conditional edges in graph.py.
@@ -274,12 +274,12 @@ def fetch_postings(state: ScoutState) -> dict:
 
     if calls == 0:  # model made no usable tool calls: fall back to a direct, plan-driven fetch
         warnings.append("Model made no tool calls; fell back to fetching the plan's titles directly.")
-        for title in plan.title_variants[:3]:
+        for title in plan.title_variants[:2]:
             msg = _run_tool(
                 {
                     "name": "search_jobs", "id": "fallback",
                     "args": {"title": title, "max_days_old": plan.max_days_old,
-                             "pages": 2, "distance_km": plan.distance_km},
+                             "pages": 1, "distance_km": plan.distance_km},
                 },
                 plan,
             )  # fmt: skip

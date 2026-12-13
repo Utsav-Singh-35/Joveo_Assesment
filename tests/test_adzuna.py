@@ -70,3 +70,14 @@ def test_unsupported_country_and_missing_keys(monkeypatch):
     monkeypatch.setattr(config, "ADZUNA_APP_ID", "")
     assert "unsupported" in adzuna.search_postings(title="a", location="b", country="zz")["error"]
     assert adzuna.search_postings(title="a", location="b", country="in")["fatal"]
+
+
+def test_cache_serves_repeat_requests_without_calling_the_api(monkeypatch, tmp_path):
+    monkeypatch.setattr(config, "ADZUNA_CACHE", True)
+    monkeypatch.setattr(config, "CACHE_DIR", str(tmp_path))
+    calls = []
+    monkeypatch.setattr(adzuna, "_get", lambda url, params: calls.append(1) or {"count": 1, "results": []})
+    a = adzuna._cached_get("http://x", {"app_id": "i", "app_key": "SECRET", "what": "a"})
+    b = adzuna._cached_get("http://x", {"app_id": "i", "app_key": "SECRET", "what": "a"})
+    assert a == b and len(calls) == 1
+    assert "SECRET" not in "".join(f.read_text() + f.name for f in tmp_path.iterdir())
