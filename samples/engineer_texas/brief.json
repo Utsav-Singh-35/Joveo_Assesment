@@ -1,0 +1,205 @@
+{
+  "role": "Software Engineer",
+  "location": "Austin, Texas",
+  "generated_at": "2026-12-13T11:57:39.867950Z",
+  "summary": "The talent market for Software Engineer in Austin, Texas features 74 relevant postings in the last 30 days. Top employers include Oracle with 23 postings and Amazon with 8 postings.",
+  "insights": [
+    {
+      "statement": "There were 74 relevant postings in the last 30 days, with 100% posted in the last 14 days and a median age of 1 days.",
+      "confidence": "High",
+      "postings_behind": 74
+    },
+    {
+      "statement": "Top employers by number of postings include Oracle with 23, Amazon with 8, and Apple with 6.",
+      "confidence": "High",
+      "postings_behind": 74
+    },
+    {
+      "statement": "The median annual salary is USD 169,050, with the middle 50% of postings paying USD 160,000 to USD 174,800.",
+      "confidence": "Medium",
+      "postings_behind": 25
+    },
+    {
+      "statement": "A total of 34% of relevant postings disclose pay, equating to 25 out of 74 postings.",
+      "confidence": "High",
+      "postings_behind": 74
+    }
+  ],
+  "recommendations": {
+    "suggested_title": "Software Engineer",
+    "salary_band": {
+      "low": 160000.0,
+      "high": 175000.0,
+      "currency": "USD",
+      "period": "year"
+    },
+    "top_skills": [
+      "SQL",
+      "Kubernetes",
+      "AWS",
+      "Java",
+      "Trino"
+    ]
+  },
+  "hiring_outlook": {
+    "rating": "Competitive",
+    "reason": "There are 74 active postings driven by multiple major employers like Oracle and Amazon chasing talent."
+  },
+  "run_notes": {
+    "questions_asked": [
+      {
+        "question": "What specific engineering role are you hiring for, such as Software Engineer, Mechanical Engineer, or Civil Engineer?",
+        "answer": "Software engineer"
+      },
+      {
+        "question": "Which city in Texas are you looking in?",
+        "answer": "Austin"
+      }
+    ],
+    "assumptions": [],
+    "postings_fetched": 100,
+    "postings_after_dedupe": 84,
+    "postings_relevant": 74,
+    "postings_analysed": 74,
+    "search_retries": 0,
+    "warnings": []
+  },
+  "stats": {
+    "n_fetched": 100,
+    "n_after_dedupe": 84,
+    "n_relevant": 74,
+    "n_analysed": 74,
+    "window_days": 30,
+    "currency": "USD",
+    "recency": {
+      "median_age_days": 1.4,
+      "newest_age_days": 0.2,
+      "pct_last_14_days": 100.0
+    },
+    "top_employers": [
+      {
+        "name": "Oracle",
+        "postings": 23
+      },
+      {
+        "name": "Amazon",
+        "postings": 8
+      },
+      {
+        "name": "Apple",
+        "postings": 6
+      },
+      {
+        "name": "Dell, Inc.",
+        "postings": 4
+      },
+      {
+        "name": "York Spaces Systems",
+        "postings": 3
+      },
+      {
+        "name": "Deloitte",
+        "postings": 2
+      },
+      {
+        "name": "Visa",
+        "postings": 2
+      },
+      {
+        "name": "NVIDIA",
+        "postings": 1
+      }
+    ],
+    "n_with_employer": 74,
+    "salary": {
+      "currency": "USD",
+      "period": "year",
+      "n_disclosed": 25,
+      "share_disclosed": 0.33783783783783783,
+      "n_excluded_predicted": 49,
+      "n_excluded_implausible": 0,
+      "median": 169050.0,
+      "p25": 160000.0,
+      "p75": 174800.0,
+      "minimum": 115000.0,
+      "maximum": 520000.0
+    },
+    "skills": [
+      {
+        "skill": "SQL",
+        "postings": 2,
+        "share": 0.027
+      },
+      {
+        "skill": "Kubernetes",
+        "postings": 2,
+        "share": 0.027
+      },
+      {
+        "skill": "AWS",
+        "postings": 2,
+        "share": 0.027
+      },
+      {
+        "skill": "Java",
+        "postings": 2,
+        "share": 0.027
+      },
+      {
+        "skill": "Trino",
+        "postings": 1,
+        "share": 0.014
+      },
+      {
+        "skill": "Apache Iceberg",
+        "postings": 1,
+        "share": 0.014
+      },
+      {
+        "skill": "Go",
+        "postings": 1,
+        "share": 0.014
+      },
+      {
+        "skill": "Linux",
+        "postings": 1,
+        "share": 0.014
+      },
+      {
+        "skill": "C++",
+        "postings": 1,
+        "share": 0.014
+      },
+      {
+        "skill": "Oracle Fusion Incentive Compensation",
+        "postings": 1,
+        "share": 0.014
+      },
+      {
+        "skill": "TypeScript",
+        "postings": 1,
+        "share": 0.014
+      },
+      {
+        "skill": "Elixir",
+        "postings": 1,
+        "share": 0.014
+      },
+      {
+        "skill": "Node.js",
+        "postings": 1,
+        "share": 0.014
+      },
+      {
+        "skill": "Terraform",
+        "postings": 1,
+        "share": 0.014
+      },
+      {
+        "skill": "Generative AI",
+        "postings": 1,
+        "share": 0.014
+      }
+    ]
+  }
+}

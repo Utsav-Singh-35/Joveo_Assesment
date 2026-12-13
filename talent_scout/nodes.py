@@ -431,6 +431,7 @@ def aggregate(state: ScoutState) -> dict:
     return {
         "stats": stats.model_dump(mode="json"),
         "facts": [f.model_dump() for f in analysis.build_facts(stats)],
+        "postings": [p.model_dump(mode="json") for p in kept],  # evidence = postings behind the stats
         "warnings": warnings,
     }
 

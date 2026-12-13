@@ -64,9 +64,10 @@ one entry with:
 - id: copied exactly from the posting header.
 - relevant: true only if the posting is genuinely for the target role (not a trainer, recruiter,
   seller of courses, unrelated job that merely shares a word).
-- skills: the distinct hard skills, tools, technologies, methods and certifications the posting asks
-  for, using the common name (e.g. "PostgreSQL" not "Postgres DB", "Power BI" not "PowerBI").
-  Include only what the text states. Max 15 per posting. No generic filler ("team player").
+- skills: the distinct specific tools, languages, platforms, methods and certifications the posting
+  asks for, using the common name (e.g. "PostgreSQL" not "Postgres DB", "Power BI" not "PowerBI").
+  Include only what the text states. Max 15 per posting. Exclude soft skills and generic words that
+  merely restate the role or its field (e.g. "analytics", "reporting", "data", "communication").
 Return exactly one entry per posting, in any order."""
 
 BRIEF_SYSTEM = """You write a talent-market brief for a Customer Success Manager to hand to a client.

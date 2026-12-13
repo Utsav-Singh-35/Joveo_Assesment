@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import time
+import warnings
 
 from langchain.chat_models import init_chat_model
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
@@ -12,6 +13,9 @@ from pydantic import BaseModel, ValidationError
 from . import config
 
 log = logging.getLogger(__name__)
+
+# Gemini 3.x ignores 	emperature; the warning is noise.
+warnings.filterwarnings("ignore", message=".*fixed sampling defaults.*")
 
 
 class LLMError(Exception):

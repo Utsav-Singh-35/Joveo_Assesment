@@ -201,6 +201,37 @@ def posting_skill_set(skills: list[str]) -> set[str]:
     return {s for s in out if s}
 
 
+# --------------------------------------------------------------------------- employers
+_COMPANY_SUFFIX = {
+    "inc", "incorporated", "corp", "corporation", "co", "company", "llc", "llp", "ltd", "limited",
+    "pvt", "private", "plc", "gmbh", "ag", "sa", "lp", "the",
+}  # fmt: skip
+
+
+def employer_key(name: str) -> str:
+    """Normalise a company name so "Oracle" and "Oracle Corporation, Inc." count as one."""
+    words = [w for w in _norm(name).split() if w not in _COMPANY_SUFFIX]
+    return " ".join(words) or _norm(name)
+
+
+def employer_counts(postings: list[Posting]) -> tuple[Counter, dict[str, str]]:
+    """Count postings per employer. Returns (counts by key, display name by key).
+
+    The display name is the shortest raw spelling seen for that employer.
+    """
+    counts: Counter[str] = Counter()
+    display: dict[str, str] = {}
+    for p in postings:
+        if not (p.company and p.company.strip()):
+            continue
+        raw = p.company.strip()
+        key = employer_key(raw)
+        counts[key] += 1
+        if key not in display or len(raw) < len(display[key]):
+            display[key] = raw
+    return counts, display
+
+
 # --------------------------------------------------------------------------- aggregate
 def merge_extractions(batch_results: list[dict]) -> tuple[dict[str, set[str]], set[str], list[str]]:
     """Merge batch results -> (skills by posting id, ids flagged irrelevant, error messages)."""
@@ -244,8 +275,8 @@ def compute_stats(
             pct_last_14_days=round(100 * sum(a <= 14 for a in ages) / len(ages), 1),
         )
 
-    employers = Counter(p.company.strip() for p in postings if p.company and p.company.strip())
-    top_employers = [EmployerCount(name=n, postings=c) for n, c in employers.most_common(8)]
+    employers, display = employer_counts(postings)
+    top_employers = [EmployerCount(name=display[k], postings=c) for k, c in employers.most_common(8)]
 
     analysed = [p for p in postings if p.id in skills_by_id]
     counts: Counter[str] = Counter()

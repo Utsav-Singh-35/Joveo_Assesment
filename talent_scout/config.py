@@ -16,8 +16,8 @@ def _int(name: str, default: int) -> int:
 
 # --- LLM -------------------------------------------------------------------
 # "<provider>:<model>", resolved by langchain's init_chat_model.
-# Examples: openai:gpt-4o-mini, anthropic:claude-sonnet-4-5, google_genai:gemini-2.5-flash
-LLM_MODEL = os.getenv("LLM_MODEL", "google_genai:gemini-2.5-flash")
+# Examples: openai:gpt-4o-mini, anthropic:claude-sonnet-4-5, google_genai:gemini-3.5-flash-lite
+LLM_MODEL = os.getenv("LLM_MODEL", "google_genai:gemini-3.5-flash-lite")
 # Optional second model used when the primary keeps returning malformed output.
 FALLBACK_LLM_MODEL = os.getenv("FALLBACK_LLM_MODEL", "")
 LLM_ATTEMPTS = _int("LLM_ATTEMPTS", 4)  # attempts per model before giving up

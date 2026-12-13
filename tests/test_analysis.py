@@ -92,3 +92,13 @@ def test_numbers_grounded():
 
 def test_batches():
     assert analysis.batches(list(range(5)), 2) == [[0, 1], [2, 3], [4]]
+
+
+def test_employer_name_variants_are_merged():
+    postings = [P(1, company="Oracle"), P(2, company="Oracle Corporation"), P(3, company="Oracle, Inc."), P(4, company="Dell, Inc.")]
+    st = analysis.compute_stats(
+        n_fetched=4, n_after_dedupe=4, postings=postings, skills_by_id={},
+        window_days=30, currency="USD",
+    )  # fmt: skip
+    assert st.top_employers[0].name == "Oracle" and st.top_employers[0].postings == 3
+    assert st.n_with_employer == 4

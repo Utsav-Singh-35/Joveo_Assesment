@@ -1,0 +1,183 @@
+{
+  "role": "Data Analyst",
+  "location": "Bangalore",
+  "generated_at": "2026-12-13T11:53:03.710995Z",
+  "summary": "The market for Data Analyst in Bangalore shows moderate activity with 36 relevant postings in the last 30 days. Pay disclosure is limited, with only 11% of relevant postings disclosing compensation.",
+  "insights": [
+    {
+      "statement": "There were 36 relevant postings in the last 30 days, with 83% posted in the last 14 days at a median age of 9 days.",
+      "confidence": "High",
+      "postings_behind": 36
+    },
+    {
+      "statement": "The median annual salary is INR 1,525,000, and the middle 50% of postings pay between INR 1,237,500 and INR 1,687,500.",
+      "confidence": "Low",
+      "postings_behind": 4
+    },
+    {
+      "statement": "Only 11% of relevant postings disclose pay, equating to 4 of 36 postings.",
+      "confidence": "High",
+      "postings_behind": 36
+    },
+    {
+      "statement": "SQL is the most prominent technical requirement, appearing in 14% of analysed postings (5 of 36).",
+      "confidence": "Low",
+      "postings_behind": 5
+    }
+  ],
+  "recommendations": {
+    "suggested_title": "Data Analyst",
+    "salary_band": {
+      "low": 1238000.0,
+      "high": 1688000.0,
+      "currency": "INR",
+      "period": "year"
+    },
+    "top_skills": [
+      "SQL",
+      "Python",
+      "Power BI",
+      "SAS",
+      "Spark"
+    ]
+  },
+  "hiring_outlook": {
+    "rating": "Competitive",
+    "reason": "With 36 relevant postings in the last 30 days and 83% posted in the last 14 days, hiring activity is brisk and competitive."
+  },
+  "run_notes": {
+    "questions_asked": [],
+    "assumptions": [],
+    "postings_fetched": 52,
+    "postings_after_dedupe": 50,
+    "postings_relevant": 36,
+    "postings_analysed": 36,
+    "search_retries": 0,
+    "warnings": [
+      "14 postings were judged off-target by the model and excluded."
+    ]
+  },
+  "stats": {
+    "n_fetched": 52,
+    "n_after_dedupe": 50,
+    "n_relevant": 36,
+    "n_analysed": 36,
+    "window_days": 30,
+    "currency": "INR",
+    "recency": {
+      "median_age_days": 8.9,
+      "newest_age_days": 0.0,
+      "pct_last_14_days": 83.3
+    },
+    "top_employers": [
+      {
+        "name": "Target",
+        "postings": 2
+      },
+      {
+        "name": "Smiths Detection",
+        "postings": 2
+      },
+      {
+        "name": "Euromonitor",
+        "postings": 2
+      },
+      {
+        "name": "Eurofins GSC IT DC",
+        "postings": 2
+      },
+      {
+        "name": "JPMorganChase",
+        "postings": 2
+      },
+      {
+        "name": "Cisco",
+        "postings": 1
+      },
+      {
+        "name": "Labcorp",
+        "postings": 1
+      },
+      {
+        "name": "Kyndryl",
+        "postings": 1
+      }
+    ],
+    "n_with_employer": 36,
+    "salary": {
+      "currency": "INR",
+      "period": "year",
+      "n_disclosed": 4,
+      "share_disclosed": 0.1111111111111111,
+      "n_excluded_predicted": 0,
+      "n_excluded_implausible": 0,
+      "median": 1525000.0,
+      "p25": 1237500.0,
+      "p75": 1687500.0,
+      "minimum": 600000.0,
+      "maximum": 1950000.0
+    },
+    "skills": [
+      {
+        "skill": "SQL",
+        "postings": 5,
+        "share": 0.139
+      },
+      {
+        "skill": "Python",
+        "postings": 2,
+        "share": 0.056
+      },
+      {
+        "skill": "Power BI",
+        "postings": 2,
+        "share": 0.056
+      },
+      {
+        "skill": "SAS",
+        "postings": 1,
+        "share": 0.028
+      },
+      {
+        "skill": "Spark",
+        "postings": 1,
+        "share": 0.028
+      },
+      {
+        "skill": "PL/SQL",
+        "postings": 1,
+        "share": 0.028
+      },
+      {
+        "skill": "Salesforce",
+        "postings": 1,
+        "share": 0.028
+      },
+      {
+        "skill": "Power Platform",
+        "postings": 1,
+        "share": 0.028
+      },
+      {
+        "skill": "DAX",
+        "postings": 1,
+        "share": 0.028
+      },
+      {
+        "skill": "Power Query",
+        "postings": 1,
+        "share": 0.028
+      },
+      {
+        "skill": "Workday",
+        "postings": 1,
+        "share": 0.028
+      },
+      {
+        "skill": "Azure",
+        "postings": 1,
+        "share": 0.028
+      }
+    ]
+  }
+}

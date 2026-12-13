@@ -1,7 +1,5 @@
 # Talent Market Scout: write-up
 
-> Draft. After running the two sample runs, update "Failure modes" with what you actually saw.
-
 ## Architecture
 
 A LangGraph `StateGraph` with a typed state (`talent_scout/state.py`). The flow is
@@ -37,8 +35,18 @@ or edit the search plan before any API call.
 
 ## Failure modes
 
-- **Skills are undercounted.** Adzuna returns short description snippets, so skills mentioned later in a
-  posting are never seen.
+- **Skills are undercounted.** Adzuna returns description snippets of about 500 characters, so skills
+  mentioned later in a posting are never seen. In the sample runs the top skill (SQL) appears in only
+  14% of Bangalore postings and 3% of Austin postings, which is a floor, not the real rate.
+- **Salary data is thin.** Only 4 of 36 Bangalore postings disclosed pay, so that salary band is
+  tagged Low and rests on four numbers. Austin had 25 of 74 (Medium).
+- **Relevance filtering is aggressive and not verified.** The model dropped 14 of 50 Bangalore
+  postings as off-target. I did not hand-check whether those drops were right.
+- **Niche roles return nothing.** "Quantum Computing Researcher, Boise" found 0 postings even after two
+  broadening steps (to 120 days, then Idaho). The brief says so, but the "Competitive" outlook it
+  carries is a neutral placeholder, not a finding.
+- **Employer names needed merging** ("Oracle" vs "Oracle Corporation" were separate counts at first). The
+  suffix-stripping rule is simple and will miss other variants.
 - **The hiring outlook is a judgement from demand-side signals only.** There is no candidate-supply
   data, so "Hard to fill" is an inference, not a measurement.
 - **Relevance can be wrong.** A title-token filter plus an LLM check misses unusual titles and can
