@@ -1,5 +1,7 @@
 # Talent Market Scout Agent
 
+**Live demo: https://utsav-joveo.streamlit.app/**
+
 A human-in-the-loop AI agent built with **LangGraph** and **LangChain**. It takes a hiring request
 ("Data Analyst, Bangalore"), asks the user for anything it needs, fetches real job postings from the
 **Adzuna** API, and writes a structured market brief (JSON and Markdown): how many jobs are open,
