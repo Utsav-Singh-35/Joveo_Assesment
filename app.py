@@ -4,7 +4,9 @@ It shows the graph's two pauses (clarifying questions, optional plan approval) a
 same LangGraph thread when the user answers.
 """
 
+import hmac
 import json
+import os
 
 import streamlit as st
 
@@ -31,6 +33,18 @@ def step(fn, *args):
 
 st.title("Talent Market Scout")
 st.caption("Turns a hiring request into an evidence-backed market brief using real job postings.")
+
+# Optional access code. A public deployment spends your LLM and Adzuna quota, so set APP_PASSWORD
+# in the host's secrets to keep strangers from running it. Unset = open (fine for local use).
+_password = os.getenv("APP_PASSWORD")
+if _password and not st.session_state.get("authed"):
+    code = st.text_input("Access code", type="password")
+    if code and hmac.compare_digest(code.encode(), _password.encode()):
+        st.session_state.authed = True
+        st.rerun()
+    if code:
+        st.error("Wrong access code.")
+    st.stop()
 
 problems = check_credentials()
 if problems:

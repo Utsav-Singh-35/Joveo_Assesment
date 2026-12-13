@@ -107,6 +107,27 @@ streamlit run app.py
 `--out` writes `brief.json`, `brief.md`, `questions.json` and `evidence.json` (the postings behind
 the numbers, with links).
 
+## Deploy (Streamlit Community Cloud)
+
+1. Push the repo to GitHub (it must be public for the free tier).
+2. Go to https://share.streamlit.io, sign in with GitHub, and choose **Create app**. Pick this repo,
+   branch `main`, main file `app.py`.
+3. Under **Advanced settings > Secrets**, paste (TOML format):
+
+   ```toml
+   ADZUNA_APP_ID = "..."
+   ADZUNA_APP_KEY = "..."
+   GOOGLE_API_KEY = "..."
+   LLM_MODEL = "google_genai:gemini-3.5-flash-lite"
+   APP_PASSWORD = "choose-an-access-code"
+   ```
+
+4. Deploy. Top-level secrets are exposed to the app as environment variables, which is what
+   `config.py` reads. Never put real keys in the repo.
+
+`APP_PASSWORD` gates the UI so strangers cannot spend your LLM and Adzuna quota. The container disk
+is temporary, so the response cache resets on restart, and paused runs live in memory only.
+
 ## Tests
 
 ```bash
