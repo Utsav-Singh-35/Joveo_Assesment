@@ -1,1 +1,148 @@
-# Joveo_Assesment
+# Talent Market Scout Agent
+
+A human-in-the-loop AI agent built with **LangGraph** and **LangChain**. It takes a hiring request
+("Data Analyst, Bangalore"), asks the user for anything it needs, fetches real job postings from the
+**Adzuna** API, and writes a structured market brief (JSON and Markdown): how many jobs are open,
+what they pay, which skills employers want, and how hard the role will be to hire.
+
+## How it works
+
+```mermaid
+flowchart TD
+    A[intake: parse request] -->|clear| P[plan_search]
+    A -->|ambiguous| C[["clarify: interrupt() asks 1-3 questions"]]
+    C --> AA[apply_answers]
+    AA -->|still unusable, max 2 rounds| C
+    AA --> P
+    P -->|review_plan on| AP[["approve_plan: interrupt()"]]
+    P --> F
+    AP --> F[fetch_postings: model calls search_jobs tool]
+    F -->|too few, retries left| B[broaden_search]
+    B --> F
+    F -->|enough, or 2 retries used| PA[prepare_analysis]
+    PA -->|Send x N batches| AB[analyze_batch]
+    AB --> AG[aggregate: all numbers computed in code]
+    AG --> W[write_brief: structured output]
+    W --> E((END))
+```
+
+The two required decisions are conditional edges: `route_after_intake` (clarify or skip) and
+`enough_postings` (analyse or broaden, at most twice). The pause uses `interrupt()` and resumes with
+`Command(resume=...)` on the same `thread_id`, backed by a `MemorySaver` checkpointer.
+
+### Design choices
+
+- **Numbers come from code, words come from the model.** Counts, salary median and quartiles,
+  employer rankings and skill shares are computed in `analysis.py`. The LLM extracts skills per
+  posting and phrases findings. Each insight must cite a computed *fact*; the posting count and
+  confidence tag are copied from that fact, never written by the model. Any summary, insight or
+  outlook reason containing a number that is not in the facts is replaced by a templated version.
+- **Tool calling:** `search_jobs` is a `@tool` bound to the model. The model picks title variants
+  and page counts. The plan's country is enforced in code. If the model makes no tool calls, the
+  node falls back to fetching the plan's titles directly.
+- **Parallel analysis:** postings are split into batches of 40 and analysed in parallel with `Send`;
+  results merge through an `operator.add` reducer. A failed batch is recorded as a warning and the
+  rest continue.
+- **Structured output:** every LLM call goes through `llm.structured()`: Pydantic schema, validation,
+  up to 3 attempts with the validation error fed back, then an optional fallback model
+  (`FALLBACK_LLM_MODEL`).
+- **State is plain dicts** (validated by Pydantic at node boundaries) because the checkpointer is
+  deprecating Pydantic objects in saved state. Each field is documented in `talent_scout/state.py`.
+
+### Confidence tags
+
+| Tag | Rule |
+|---|---|
+| High | 30 or more postings behind the claim |
+| Medium | 10 to 29 postings |
+| Low | fewer than 10 postings |
+
+Salary claims are limited further: if under 25% of postings disclose pay, drop one level (people who
+disclose pay are not a random sample); if the middle 50% is wide (p75/p25 above 2), cap at Medium.
+Thresholds live in `config.py`.
+
+### Salary handling
+
+Adzuna's own *predicted* salaries are excluded (they are estimates, not what the employer said).
+Mid-point of min and max is used; values that look hourly are annualised (x2080); implausible values
+are dropped and counted. Everything is reported in the country's currency per year. Requests for
+another currency are noted as an assumption, because no FX conversion is done.
+
+## Setup
+
+Requires Python 3.10+.
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env            # Windows: copy .env.example .env
+```
+
+Fill in `.env`:
+
+- `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`: free at https://developer.adzuna.com/
+- `LLM_MODEL` and the matching key (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY` or `GOOGLE_API_KEY`)
+
+## Run
+
+Command line (asks its questions in the terminal):
+
+```bash
+python -m talent_scout "Data Analyst, Bangalore" --out samples/data_analyst_bangalore
+python -m talent_scout "Engineer, Texas" --out samples/engineer_texas
+python -m talent_scout "Data Analyst, Bangalore" --review-plan     # second pause: approve/edit plan
+```
+
+Web UI (shows the pause as a form and resumes the same thread):
+
+```bash
+streamlit run app.py
+```
+
+`--out` writes `brief.json`, `brief.md`, `questions.json` and `evidence.json` (the postings behind
+the numbers, with links).
+
+## Tests
+
+```bash
+python -m pytest -q
+```
+
+The 29 tests use a fake LLM and fake jobs API (no keys, no network). They cover dedupe, relevance,
+salary and skill normalisation, confidence thresholds, the pause and resume on one thread, the
+two-retry broadening loop, API outages and bad credentials, HTTP retry/backoff, malformed LLM
+output fallbacks, and grounding of numbers.
+
+## Project layout
+
+```
+talent_scout/
+  state.py      graph state, field by field
+  schemas.py    Pydantic models (LLM outputs, postings, stats, brief)
+  nodes.py      graph nodes and routing functions
+  graph.py      StateGraph wiring
+  analysis.py   dedupe, relevance, salary, skills, stats, facts, confidence (pure code)
+  brief.py      merges LLM wording with computed facts, grounding checks
+  adzuna.py     Adzuna client: paging, retry/backoff, defensive parsing
+  tools.py      the search_jobs @tool
+  llm.py        model creation, structured output retries, fallback model
+  prompts.py    all prompts
+  runner.py     start / pause / resume helper used by CLI and UI
+app.py          Streamlit UI
+tests/
+```
+
+## Known limitations
+
+- Adzuna returns a **truncated description snippet** (a few hundred characters), so skill counts
+  undercount skills that appear later in a posting.
+- **Hiring outlook is a demand-side judgement.** Adzuna has no candidate-supply data; the model
+  reasons from posting volume, recency, employers and skill requirements, and the reason says so.
+- Relevance is a title-token filter plus an LLM check, so unusual titles can be missed or let through.
+- Duplicate detection uses id and (title, company, location); the same ad reposted with a edited
+  title survives.
+- Salary data is sparse for many markets; with few disclosed salaries the band is marked Low/Medium.
+- `MemorySaver` keeps paused runs in memory only. A server restart loses them.
+- Not every country is supported: only Adzuna's (at, au, be, br, ca, ch, de, es, fr, gb, in, it,
+  mx, nl, nz, pl, sg, us, za).
