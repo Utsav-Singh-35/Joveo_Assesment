@@ -1,4 +1,4 @@
-﻿"""End-to-end graph tests with a fake LLM and a fake jobs API (no network, no keys)."""
+"""End-to-end graph tests with a fake LLM and a fake jobs API (no network, no keys)."""
 
 import json
 import re
@@ -25,6 +25,7 @@ class World:
         self.api_calls = 0
         self.questions_asked = 0
         self.tool_calls_made = True
+        self.pages = 2  # pages the fake model asks for per title
 
     # ---- fake Adzuna HTTP layer
     def get(self, url, params):
@@ -101,7 +102,7 @@ class World:
         calls = [
             {"name": "search_jobs", "id": f"c{i}", "type": "tool_call",
              "args": {"title": t, "location": plan["location"], "country": "xx",
-                      "max_days_old": plan["max_days_old"], "pages": 2}}
+                      "max_days_old": plan["max_days_old"], "pages": self.pages}}
             for i, t in enumerate(plan["title_variants"])
         ]  # fmt: skip
         return AIMessage(content="", tool_calls=calls)
@@ -258,3 +259,46 @@ def test_vague_answer_with_fields_filled_proceeds_with_assumption(world):
     run.start("Engineer, Texas")
     run.resume(["whatever", "any"])
     assert run.done and run.pending is None
+
+
+def test_more_than_200_postings_are_batched_and_merged(world):
+    world.n_results = 130  # per title x 2 titles = 260 postings, fetched in 3 pages each
+    world.pages = 3
+    run = Run()
+    run.start("Data Analyst, Bangalore")
+    brief = run.result["brief"]
+    assert brief["stats"]["n_relevant"] == 260
+    assert len(run.result["batch_results"]) == 7  # ceil(260 / 40)
+    assert brief["stats"]["n_analysed"] == 260
+    skills = {s["skill"]: s["postings"] for s in brief["stats"]["skills"]}
+    assert skills["SQL"] == 260  # merged across all batches, counted once per posting
+    assert run.result["batch_results"] and not any(b["error"] for b in run.result["batch_results"])
+
+
+def test_postings_above_the_cap_are_truncated_and_reported(world, monkeypatch):
+    monkeypatch.setattr(config, "MAX_POSTINGS", 80)
+    world.n_results = 130
+    world.pages = 3
+    run = Run()
+    run.start("Data Analyst, Bangalore")
+    assert run.result["brief"]["stats"]["n_relevant"] == 80
+    assert any("only the newest 80" in w for w in run.result["brief"]["run_notes"]["warnings"])
+
+
+def test_failed_batch_is_skipped_and_reported(world, monkeypatch):
+    orig = world.structured
+    calls = {"n": 0}
+
+    def flaky(schema, system, user):
+        if schema is BatchExtraction:
+            calls["n"] += 1
+            if calls["n"] == 2:
+                raise llm.LLMError("rate limited")
+        return orig(schema, system, user)
+
+    monkeypatch.setattr(llm, "structured", flaky)
+    run = Run()
+    run.start("Data Analyst, Bangalore")  # 120 postings -> 3 batches, one fails
+    st = run.result["brief"]["stats"]
+    assert st["n_analysed"] == 80 and st["n_relevant"] == 120
+    assert any("not analysed" in w for w in run.result["brief"]["run_notes"]["warnings"])

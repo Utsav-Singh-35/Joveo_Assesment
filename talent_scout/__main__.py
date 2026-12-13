@@ -7,6 +7,7 @@ import json
 import logging
 import sys
 
+from . import memory
 from .runner import Run, check_credentials, save_outputs
 
 
@@ -30,6 +31,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("request", help='hiring request, e.g. "Data Analyst, Bangalore"')
     ap.add_argument("--review-plan", action="store_true", help="pause to approve/edit the search plan")
     ap.add_argument("--out", help="directory to write brief.json, brief.md, questions.json, evidence.json")
+    ap.add_argument("--user", default="default", help="whose long-term memory to use (default: 'default')")
+    ap.add_argument("--no-memory", action="store_true", help="do not read or write remembered preferences")
+    ap.add_argument("--forget", action="store_true", help="erase this user's remembered preferences, then run")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args(argv)
 
@@ -39,7 +43,11 @@ def main(argv: list[str] | None = None) -> int:
         print("Setup needed:\n- " + "\n- ".join(problems), file=sys.stderr)
         return 2
 
-    run = Run()
+    run = Run(user_id=None if args.no_memory else args.user)
+    if args.forget:
+        memory.forget(run.graph.store, run.user_id)
+    if run.preferences:
+        print(f"Remembered for '{run.user_id}': {json.dumps(run.preferences)}")
     run.start(args.request, review_plan=args.review_plan)
     while run.pending:  # the graph is paused: ask the user, then resume the same thread
         kind = run.pending["type"]

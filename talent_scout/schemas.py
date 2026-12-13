@@ -1,4 +1,4 @@
-﻿"""Pydantic models: LLM output schemas, domain objects and the final brief.
+"""Pydantic models: LLM output schemas, domain objects and the final brief.
 
 The LangGraph state itself stores plain dicts (model_dump()) because checkpointed Pydantic
 objects are being blocked by newer LangGraph serializers. Models here validate at node
@@ -23,6 +23,11 @@ class HiringRequest(BaseModel):
     country_code: str | None = Field(
         None, description="Two-letter lowercase country code of the location (gb, us, in, ...)"
     )
+    country_name: str | None = Field(
+        None,
+        description="Country the user stated or the text clearly implies, even if unsupported "
+        "(e.g. Pakistan). Null only if the country truly cannot be told from the request.",
+    )
     seniority: str | None = None
     work_mode: str | None = Field(None, description="remote / on-site / hybrid, if stated")
     currency: str | None = Field(None, description="Currency the user wants, if stated (ISO code)")
@@ -38,6 +43,10 @@ class IntakeResult(BaseModel):
     ambiguities: list[str] = Field(default_factory=list)
     questions: list[str] = Field(
         default_factory=list, description="1-3 targeted questions; empty when is_clear"
+    )
+    assumptions: list[str] = Field(
+        default_factory=list,
+        description="Anything filled in from the remembered preferences instead of asking",
     )
 
     @field_validator("questions")

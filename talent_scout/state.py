@@ -14,6 +14,9 @@ class ScoutState(TypedDict, total=False):
     raw_request: str  # what the user typed, e.g. "Engineer, Texas"
     review_plan: bool  # if True, pause a second time so the user can approve/edit the search plan
 
+    # ---- long-term memory (LangGraph Store) --------------------------------------------------
+    preferences: dict  # what the Store remembered about this user: country_code, currency, last request
+
     # ---- intake and the human-in-the-loop pause ---------------------------------------------
     request: dict  # HiringRequest: role, location, country_code, seniority, work_mode, currency
     questions: list[str]  # 1-3 clarifying questions currently pending (empty = request is clear)

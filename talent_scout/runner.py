@@ -7,15 +7,17 @@ from pathlib import Path
 
 from langgraph.types import Command
 
+from . import memory
 from .graph import build_graph, new_run_config
 
 
 class Run:
     """One agent run on one thread. `pending` is the interrupt payload while paused, else None."""
 
-    def __init__(self, graph=None, thread_id: str | None = None):
+    def __init__(self, graph=None, thread_id: str | None = None, user_id: str | None = None):
         self.graph = graph or build_graph()
-        self.config = new_run_config(thread_id)
+        self.user_id = user_id
+        self.config = new_run_config(thread_id, user_id)
         self.pending: dict | None = None
         self.result: dict = {}
 
@@ -37,6 +39,11 @@ class Run:
     def resume(self, reply) -> None:
         """Resume the paused thread with the user's reply (Command(resume=...))."""
         self._record(self.graph.invoke(Command(resume=reply), self.config))
+
+    @property
+    def preferences(self) -> dict:
+        """What the Store currently remembers about this run's user."""
+        return memory.load(self.graph.store, self.user_id)
 
     @property
     def done(self) -> bool:

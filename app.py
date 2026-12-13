@@ -10,6 +10,7 @@ import os
 
 import streamlit as st
 
+from talent_scout import memory
 from talent_scout.graph import build_graph
 from talent_scout.runner import Run, check_credentials
 
@@ -54,6 +55,21 @@ if problems:
 if err := st.session_state.pop("error", None):
     st.error(err)
 
+# ---- long-term memory (LangGraph Store): optional, keyed by a name the user types ----------
+with st.sidebar:
+    st.subheader("Memory")
+    st.caption("Enter a name and the agent remembers your market and currency between runs.")
+    user_id = memory.clean_user_id(st.text_input("Your name (optional)", key="user_name"))
+    if user_id:
+        saved = memory.load(get_graph().store, user_id)
+        if saved:
+            st.json({k: v for k, v in saved.items() if v})
+            if st.button("Forget me"):
+                memory.forget(get_graph().store, user_id)
+                st.rerun()
+        else:
+            st.write("Nothing remembered yet.")
+
 run: Run | None = st.session_state.get("run")
 
 if run is None or run.done:
@@ -62,7 +78,7 @@ if run is None or run.done:
         review = st.checkbox("Let me review the search plan before postings are fetched")
         submitted = st.form_submit_button("Build brief")
     if submitted and text.strip():
-        st.session_state.run = Run(graph=get_graph())
+        st.session_state.run = Run(graph=get_graph(), user_id=user_id)
         step(st.session_state.run.start, text.strip(), review)
 
 if run and run.pending:

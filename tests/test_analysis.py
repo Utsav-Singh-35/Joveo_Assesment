@@ -102,3 +102,38 @@ def test_employer_name_variants_are_merged():
     )  # fmt: skip
     assert st.top_employers[0].name == "Oracle" and st.top_employers[0].postings == 3
     assert st.n_with_employer == 4
+
+
+def test_salary_hourly_usd_and_one_sided_and_zero_values():
+    hourly = analysis.annual_salary(P(1, lo=40, hi=50, currency="USD"))
+    assert hourly == (45 * 2080, "ok")
+    assert analysis.annual_salary(P(2, lo=90_000, currency="USD")) == (90_000, "ok")  # only a minimum
+    assert analysis.annual_salary(P(3, hi=120_000, currency="USD")) == (120_000, "ok")  # only a maximum
+    assert analysis.annual_salary(P(4, lo=0, hi=0, currency="USD"))[1] == "none"
+    assert analysis.annual_salary(P(5, lo=-5, hi=None, currency="USD"))[1] == "none"
+
+
+def test_salary_mixed_hourly_and_annual_end_up_in_one_period():
+    postings = [P(1, company="a", lo=50, hi=50, currency="USD"), P(2, company="b", lo=104_000, hi=104_000, currency="USD")]
+    s = analysis.salary_stats(postings, "USD")
+    assert s.n_disclosed == 2 and s.median == 104_000 and s.period == "year"  # 50/h * 2080 == 104,000
+
+
+def test_salary_stats_when_all_pay_is_predicted():
+    assert analysis.salary_stats([P(1, lo=1_000_000, hi=1_000_000, predicted=True)], "INR") is None
+
+
+def test_skill_cleaning_and_fuzzy_merge_of_rare_variants():
+    assert analysis.canonical_skill("SQL (MySQL)") == "SQL"
+    assert analysis.canonical_skill("Python programming") == "Python"
+    assert analysis.canonical_skill("Amazon Redshift") == analysis.canonical_skill("AWS Redshift") == "Redshift"
+    assert analysis.canonical_skill("Scikit Learn") == analysis.canonical_skill("sklearn") == "scikit-learn"
+    merged = analysis.merge_similar_skills({"1": {"Kubernetes"}, "2": {"Kubernetes"}, "3": {"Kubernets"}})
+    assert merged["3"] == {"Kubernetes"}
+
+
+def test_fuzzy_merge_does_not_merge_different_versions_or_short_names():
+    merged = analysis.merge_similar_skills(
+        {"1": {"Python 3", "Java"}, "2": {"Python 3"}, "3": {"Python 2", "Javas"}}
+    )
+    assert merged["3"] == {"Python 2", "Javas"}  # different versions / too short to judge

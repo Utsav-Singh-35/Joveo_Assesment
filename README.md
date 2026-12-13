@@ -9,7 +9,8 @@ what they pay, which skills employers want, and how hard the role will be to hir
 
 ```mermaid
 flowchart TD
-    A[intake: parse request] -->|clear| P[plan_search]
+    S((START)) --> LM[load_memory: LangGraph Store] --> A[intake: parse request]
+    A -->|clear| P[plan_search]
     A -->|ambiguous| C[["clarify: interrupt() asks 1-3 questions"]]
     C --> AA[apply_answers]
     AA -->|still unusable, max 2 rounds| C
@@ -23,7 +24,8 @@ flowchart TD
     PA -->|Send x N batches| AB[analyze_batch]
     AB --> AG[aggregate: all numbers computed in code]
     AG --> W[write_brief: structured output]
-    W --> E((END))
+    W --> M[save_memory: LangGraph Store]
+    M --> E((END))
 ```
 
 The two required decisions are conditional edges: `route_after_intake` (clarify or skip) and
@@ -46,6 +48,11 @@ The two required decisions are conditional edges: `route_after_intake` (clarify 
 - **Structured output:** every LLM call goes through `llm.structured()`: Pydantic schema, validation,
   up to 3 attempts with the validation error fed back, then an optional fallback model
   (`FALLBACK_LLM_MODEL`).
+- **Long-term memory:** a LangGraph `Store` (SQLite file, `.cache/memory.sqlite`) remembers a user's
+  market (country) and currency across runs and threads. It fills gaps only, for example resolving
+  "Hyderabad" to India without asking, and always records that as an assumption in the brief. It never
+  overrides what the user stated. It is keyed by a name (`--user` on the CLI, a sidebar box in the UI);
+  with no name nothing is read or written. `--forget` (CLI) or "Forget me" (UI) erases it.
 - **State is plain dicts** (validated by Pydantic at node boundaries) because the checkpointer is
   deprecating Pydantic objects in saved state. Each field is documented in `talent_scout/state.py`.
 
@@ -96,6 +103,9 @@ Command line (asks its questions in the terminal):
 python -m talent_scout "Data Analyst, Bangalore" --out samples/data_analyst_bangalore
 python -m talent_scout "Engineer, Texas" --out samples/engineer_texas
 python -m talent_scout "Data Analyst, Bangalore" --review-plan     # second pause: approve/edit plan
+python -m talent_scout "Data Analyst, Hyderabad" --user ana          # remembers your market (default user: "default")
+python -m talent_scout "..." --no-memory                             # read and write nothing
+python -m talent_scout "..." --forget                                # erase remembered preferences first
 ```
 
 Web UI (shows the pause as a form and resumes the same thread):
@@ -134,10 +144,11 @@ is temporary, so the response cache resets on restart, and paused runs live in m
 python -m pytest -q
 ```
 
-The 30 tests use a fake LLM and fake jobs API (no keys, no network). They cover dedupe, relevance,
-salary and skill normalisation, confidence thresholds, the pause and resume on one thread, the
-two-retry broadening loop, API outages and bad credentials, HTTP retry/backoff, malformed LLM
-output fallbacks, and grounding of numbers.
+The 68 tests need no keys and no network (a local server stands in for the jobs API). They cover dedupe,
+relevance, salary and skill normalisation, confidence thresholds, the pause and resume on one thread,
+the two-retry broadening loop, 260-posting parallel batching and the posting cap, failed batches,
+real HTTP 429/5xx/timeout handling, LLM retry and fallback-model switching, the web UI (both pauses,
+access code, memory sidebar), and long-term memory (SQLite persistence, user isolation, no override).
 
 ## Project layout
 
@@ -153,6 +164,7 @@ talent_scout/
   tools.py      the search_jobs @tool
   llm.py        model creation, structured output retries, fallback model
   prompts.py    all prompts
+  memory.py     long-term memory: preferences in a LangGraph Store (SQLite)
   runner.py     start / pause / resume helper used by CLI and UI
 app.py          Streamlit UI
 tests/
@@ -168,6 +180,8 @@ tests/
 - Duplicate detection uses id and (title, company, location); the same ad reposted with a edited
   title survives.
 - Salary data is sparse for many markets; with few disclosed salaries the band is marked Low/Medium.
-- `MemorySaver` keeps paused runs in memory only. A server restart loses them.
+- `MemorySaver` keeps paused runs in memory only. A server restart loses them. Long-term memory is a
+  local SQLite file, so on a host with a temporary disk (Streamlit Cloud) it resets on redeploy.
+- The over-200-postings path is tested against a fake API; my largest live run was 100 postings.
 - Not every country is supported: only Adzuna's (at, au, be, br, ca, ch, de, es, fr, gb, in, it,
   mx, nl, nz, pl, sg, us, za).

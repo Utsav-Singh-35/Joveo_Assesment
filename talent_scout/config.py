@@ -34,6 +34,9 @@ ADZUNA_CACHE = os.getenv("ADZUNA_CACHE", "1") == "1"
 CACHE_DIR = os.getenv("CACHE_DIR", ".cache/adzuna")
 CACHE_TTL_HOURS = _int("CACHE_TTL_HOURS", 24)
 
+# --- Long-term memory ----------------------------------------------------------------
+MEMORY_DB = os.getenv("MEMORY_DB", ".cache/memory.sqlite")  # SQLite file for the LangGraph Store
+
 # --- Agent behaviour ---------------------------------------------------------
 MIN_POSTINGS = _int("MIN_POSTINGS", 20)  # fewer relevant postings than this -> broaden
 MAX_BROADEN_RETRIES = 2  # spec: at most two retries

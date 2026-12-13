@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 import statistics
 from collections import Counter
+from difflib import SequenceMatcher
 from datetime import datetime, timezone
 
 from . import config
@@ -175,6 +176,14 @@ _ALIASES = {
     "gsheets": "Google Sheets", "googlesheets": "Google Sheets",
     "stakeholdermanagement": "Stakeholder Management",
     "communicationskills": "Communication", "communication": "Communication",
+    "amazonredshift": "Redshift", "awsredshift": "Redshift", "apachekafka": "Kafka",
+    "googlebigquery": "BigQuery", "bigquery": "BigQuery", "apacheairflow": "Airflow",
+    "microsoftfabric": "Microsoft Fabric", "msfabric": "Microsoft Fabric",
+    "scikitlearn": "scikit-learn", "sklearn": "scikit-learn",
+    "github": "GitHub", "gitlab": "GitLab", "git": "Git",
+    "restapi": "REST APIs", "restapis": "REST APIs", "restful": "REST APIs", "rest": "REST APIs",
+    "html5": "HTML", "html": "HTML", "css3": "CSS", "css": "CSS",
+    "sas": "SAS", "r": "R", "rlanguage": "R", "rprogramming": "R",
 }  # fmt: skip
 
 
@@ -183,7 +192,9 @@ def _skill_key(skill: str) -> str:
 
 
 def canonical_skill(skill: str) -> str | None:
-    skill = skill.strip().strip(".,;:")
+    skill = re.sub(r"\([^)]*\)", " ", skill)  # "SQL (MySQL)" -> "SQL"
+    skill = re.sub(r"\s+(programming|language|framework)$", "", skill.strip(), flags=re.I)
+    skill = " ".join(skill.split()).strip(".,;:")
     if not skill or len(skill) > 40:
         return None
     key = _skill_key(skill)
@@ -249,6 +260,31 @@ def merge_extractions(batch_results: list[dict]) -> tuple[dict[str, set[str]], s
     return skills, irrelevant, errors
 
 
+def merge_similar_skills(skills_by_id: dict[str, set[str]], cutoff: float = 0.9) -> dict[str, set[str]]:
+    """Merge near-identical spellings across the whole result set (e.g. "Kubernets" -> "Kubernetes").
+
+    The most frequent spelling in a group wins. Names that differ in digits are never merged
+    ("Python 2" vs "Python 3"), and short names are left alone to avoid false merges (Java/Javas).
+    """
+    freq: Counter[str] = Counter(s for skills in skills_by_id.values() for s in skills)
+    reps: list[str] = []
+    mapping: dict[str, str] = {}
+    for name, _ in freq.most_common():
+        key = _skill_key(name)
+        target = name
+        if len(key) >= 6:
+            for rep in reps:
+                rkey = _skill_key(rep)
+                digits_match = re.sub(r"\D", "", key) == re.sub(r"\D", "", rkey)
+                if len(rkey) >= 6 and digits_match and SequenceMatcher(None, key, rkey).ratio() >= cutoff:
+                    target = rep
+                    break
+        if target == name:
+            reps.append(name)
+        mapping[name] = target
+    return {pid: {mapping[s] for s in skills} for pid, skills in skills_by_id.items()}
+
+
 def compute_stats(
     *,
     n_fetched: int,
@@ -278,6 +314,7 @@ def compute_stats(
     employers, display = employer_counts(postings)
     top_employers = [EmployerCount(name=display[k], postings=c) for k, c in employers.most_common(8)]
 
+    skills_by_id = merge_similar_skills(skills_by_id)
     analysed = [p for p in postings if p.id in skills_by_id]
     counts: Counter[str] = Counter()
     for p in analysed:

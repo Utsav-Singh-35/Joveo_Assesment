@@ -12,5 +12,6 @@ from talent_scout import adzuna, config, llm  # noqa: E402
 def no_sleeping(monkeypatch):
     """Retries and backoff must not slow the test suite down."""
     monkeypatch.setattr(adzuna, "_sleep", lambda s: None)
-    monkeypatch.setattr(llm.time, "sleep", lambda s: None)
+    monkeypatch.setattr(llm, "_backoff", lambda attempt: None)
     monkeypatch.setattr(config, "ADZUNA_CACHE", False)  # tests must never touch disk or quota
+    monkeypatch.setattr(config, "MEMORY_DB", ":memory:")  # nor the real memory database

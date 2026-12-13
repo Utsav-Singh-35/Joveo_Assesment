@@ -10,9 +10,11 @@ import json
 import logging
 
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
+from langchain_core.runnables import RunnableConfig
+from langgraph.store.base import BaseStore
 from langgraph.types import Send, interrupt
 
-from . import analysis, config, llm, prompts
+from . import analysis, config, llm, memory, prompts
 from .brief import assemble_brief, build_run_notes
 from .llm import LLMError
 from .render import to_markdown
@@ -35,6 +37,45 @@ log = logging.getLogger(__name__)
 
 MAX_CLARIFY_ROUNDS = 2
 TOOL_MAP = {t.name: t for t in TOOLS}
+
+
+# =========================================================================== long-term memory
+def _user_id(config: RunnableConfig) -> str | None:
+    return (config.get("configurable") or {}).get("user_id")
+
+
+def load_memory(state: ScoutState, config: RunnableConfig, *, store: BaseStore) -> dict:
+    """Read this user's remembered preferences from the Store (empty if no user or no store)."""
+    return {"preferences": memory.load(store, _user_id(config))}
+
+
+def save_memory(state: ScoutState, config: RunnableConfig, *, store: BaseStore) -> dict:
+    """Write updated preferences back to the Store once the run has produced a brief."""
+    if memory.clean_user_id(_user_id(config)) is None:
+        return {}
+    prefs = memory.update_preferences(state.get("preferences", {}), state.get("request", {}))
+    memory.save(store, _user_id(config), prefs)
+    return {"preferences": prefs}
+
+
+def _apply_preferences(req: HiringRequest, prefs: dict) -> list[str]:
+    """Fill gaps in the request from remembered preferences. Never overrides what the user said."""
+    notes: list[str] = []
+    if not prefs:
+        return notes
+    # Only when no country was named at all; a stated (even unsupported) country always wins.
+    if req.location and not req.country_code and not req.country_name:
+        country = prefs.get("country_code")
+        if not country and prefs.get("currency"):  # infer the market from a remembered currency
+            matches = [c for c, cur in analysis.COUNTRY_CURRENCY.items() if cur == prefs["currency"]]
+            country = matches[0] if len(matches) == 1 else None
+        if country in analysis.COUNTRY_CURRENCY:
+            req.country_code = country
+            notes.append(f"Used remembered country '{country}' for '{req.location}' instead of asking.")
+    if not req.currency and prefs.get("currency"):
+        req.currency = prefs["currency"]
+        notes.append(f"Used remembered currency preference {req.currency}.")
+    return notes
 
 
 # =========================================================================== intake + clarify
@@ -61,9 +102,13 @@ def _default_questions(gaps: list[str]) -> list[str]:
 
 def intake(state: ScoutState) -> dict:
     """Parse the free-text request into a typed HiringRequest and judge whether it is clear."""
-    result: IntakeResult = llm.structured(
-        IntakeResult, prompts.INTAKE_SYSTEM, f"Hiring request: {state['raw_request']}"
-    )
+    prefs = state.get("preferences") or {}
+    user = f"Hiring request: {state['raw_request']}"
+    if prefs:
+        shown = {k: prefs[k] for k in ("country_code", "currency") if prefs.get(k)}
+        user += f"\nRemembered preferences: {json.dumps(shown)}"
+    result: IntakeResult = llm.structured(IntakeResult, prompts.INTAKE_SYSTEM, user)
+    memory_notes = _apply_preferences(result.request, prefs)  # deterministic, not left to the model
     # Do not trust the model's "clear" verdict if mandatory fields are actually missing.
     gaps = _missing(result.request)
     questions = result.questions
@@ -85,6 +130,7 @@ def intake(state: ScoutState) -> dict:
         "fetched": [],
         "postings": [],
         "fetch_fatal": False,
+        "assumptions": list(dict.fromkeys(result.assumptions + memory_notes)),
     }
 
 
@@ -305,6 +351,10 @@ def fetch_postings(state: ScoutState) -> dict:
     relevant = analysis.filter_relevant(fetched, plan.title_variants)
     relevant.sort(key=lambda p: p.created.timestamp() if p.created else 0, reverse=True)
 
+    if len(relevant) > config.MAX_POSTINGS:
+        warnings.append(
+            f"{len(relevant)} relevant postings found; only the newest {config.MAX_POSTINGS} were analysed."
+        )
     return {
         "fetched": [p.model_dump(mode="json") for p in fetched],
         "postings": [p.model_dump(mode="json") for p in relevant[: config.MAX_POSTINGS]],

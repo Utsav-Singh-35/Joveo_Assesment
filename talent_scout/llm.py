@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import time
 import warnings
 
@@ -14,8 +15,15 @@ from . import config
 
 log = logging.getLogger(__name__)
 
-# Gemini 3.x ignores 	emperature; the warning is noise.
+# Gemini 3.x ignores `temperature`; the warning is noise.
 warnings.filterwarnings("ignore", message=".*fixed sampling defaults.*")
+
+# Errors that retrying the same model can never fix: unknown model, bad or missing key.
+_PERMANENT = re.compile(
+    r"\b(401|403|404)\b|NOT_FOUND|PERMISSION_DENIED|UNAUTHENTICATED|invalid_api_key|"
+    r"API key not valid|model_not_found|no longer available",
+    re.I,
+)
 
 
 class LLMError(Exception):
@@ -33,11 +41,16 @@ def _models() -> list[str]:
     return names
 
 
+def _backoff(attempt: int) -> None:
+    time.sleep(min(5 * 2**attempt, 40))  # rate limits need real waits
+
+
 def structured(schema: type[BaseModel], system: str, user: str) -> BaseModel:
     """Call the model and return a validated `schema` instance.
 
-    Tries the primary model up to LLM_ATTEMPTS times (feeding the previous error back to it),
-    then the fallback model. Raises LLMError if everything fails.
+    Per model: up to LLM_ATTEMPTS tries. Malformed output is retried with the error fed back to the
+    model; rate limits and timeouts are retried with backoff; permanent errors (unknown model, bad
+    key) skip straight to the fallback model. Raises LLMError if every model fails.
     """
     last_error = ""
     for name in _models():
@@ -59,7 +72,10 @@ def structured(schema: type[BaseModel], system: str, user: str) -> BaseModel:
                 )
             except Exception as e:  # rate limits, timeouts, provider errors
                 last_error = f"{type(e).__name__}: {str(e)[:300]}"
-                time.sleep(min(5 * 2**attempt, 40))  # rate limits need real waits
+                if _PERMANENT.search(str(e)):
+                    log.warning("LLM %s failed permanently (%s); trying next model", name, last_error)
+                    break
+                _backoff(attempt)
             log.warning("LLM %s attempt %d failed: %s", name, attempt + 1, last_error)
     raise LLMError(last_error or "LLM call failed")
 
@@ -74,5 +90,7 @@ def chat_with_tools(messages: list[BaseMessage], tools: list) -> AIMessage:
             except Exception as e:
                 last_error = f"{type(e).__name__}: {str(e)[:300]}"
                 log.warning("LLM %s tool call attempt %d failed: %s", name, attempt + 1, last_error)
-                time.sleep(min(5 * 2**attempt, 40))  # rate limits need real waits
+                if _PERMANENT.search(str(e)):
+                    break
+                _backoff(attempt)
     raise LLMError(last_error or "LLM tool call failed")

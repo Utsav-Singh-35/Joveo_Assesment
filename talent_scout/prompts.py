@@ -7,7 +7,9 @@ COUNTRIES = ", ".join(SUPPORTED_COUNTRIES)
 INTAKE_SYSTEM = f"""You turn a free-text hiring request into a structured search request and decide
 whether it is clear enough to search without guessing.
 
-Extract: role, location, country_code (lowercase, one of: {COUNTRIES}), and optional seniority,
+Extract: role, location, country_name (the country the text states or clearly implies, even if it
+is unsupported; null only if it truly cannot be told), country_code (lowercase, one of: {COUNTRIES};
+null if the country is unsupported or unknown), and optional seniority,
 work_mode and currency. Infer country_code from the location when it is obvious (e.g. Bangalore -> in,
 Texas -> us). Leave a field null when it is not stated; never invent values.
 
@@ -18,6 +20,12 @@ The request is NOT clear (is_clear=false) when any of these hold:
   whole country: "Texas" could mean the state or one city), or names several places;
 - the country cannot be determined or is not in the supported list.
 Seniority, work mode and currency are optional: never ask about them.
+
+If "Remembered preferences" are given, use them instead of asking: when the country is not stated
+and the location could be in several countries (e.g. Hyderabad, London, Birmingham), use the
+remembered country_code, and use a remembered currency if none was requested. Record each such use
+in `assumptions` (e.g. "Used remembered country: in"). Never let a preference override something
+the user stated in this request.
 
 When not clear, write 1 to 3 short, specific questions that resolve exactly those gaps, offering
 concrete options in the question. When clear, return no questions."""
